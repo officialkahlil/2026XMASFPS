@@ -5,8 +5,29 @@ h1{font:1000 min(15vw,23vh)/.8 Impact,'Arial Black',sans-serif;letter-spacing:-.
 b{color:#ffdc48;letter-spacing:.12em;font-size:clamp(11px,1.4vw,18px)}p{line-height:1.55;margin:0 0 1em;text-shadow:1px 2px black}button{font:900 18px monospace;color:#160f18;background:#ffcf32;border:0;padding:15px 26px;box-shadow:0 5px #b84618;cursor:pointer}button:active{transform:translateY(3px)}small{margin-top:20px;color:#e2d9d1;line-height:1.6}#pad{pointer-events:none;display:none}#pad>*{pointer-events:auto;position:absolute;border-radius:50%;bottom:7%;width:100px;height:100px;border:3px solid #fffc;background:#1117;color:white;box-shadow:none;padding:0}#stick{left:6%;display:grid;place-items:center}#knob{width:40px;height:40px;background:#fffc;border-radius:100%}#fire{right:6%;background:#c32b1fc9}#pause{position:fixed;right:12px;top:10px;padding:8px 12px;box-shadow:none}
 @media(pointer:coarse),(max-width:800px){#pad{display:block}}@media(orientation:portrait){#screen{background:linear-gradient(#100c1bf5,transparent 56%,#100c1bf5);justify-content:flex-start;padding-top:8vh}h1{font-size:20vw}p{margin-top:auto}small{margin-bottom:4vh}}@media(max-height:500px){body{font-size:12px}small{margin-top:10px}button{padding:9px 18px}#screen{padding:4vw}}
 </style>
-<style>#mix{position:fixed;right:12px;top:12px;z-index:5;display:flex;gap:5px}#mix button{font-size:12px;background:#151421dd;color:#ffcd34;border:1px solid #ffa826;padding:8px;box-shadow:none}#mix button[aria-pressed=false]{color:#b2acaf;border-color:#747180}@media(max-height:500px){#mix{top:auto;bottom:8px}}</style><div id=mix><button id=music>Music</button><button id=fx>FX</button></div><canvas id=view></canvas><div id=pad hidden><div id=stick><div id=knob></div></div><button id=fire>FIRE</button></div><button id=pause hidden>Ⅱ</button>
-<div id=screen><b>COSTCO &nbsp; / &nbsp; STERLING, VA &nbsp; • &nbsp; V2</b><h1 id=titleText>BULK<br>PANIC</h1><p id=info>Grab milk and a kayak. Reach checkout.<br>Blast shoppers and incoming carts!</p><button id=go>START RUN ▶</button><small id=tips></small></div>
+<style>#mix{position:fixed;right:12px;top:12px;z-index:5;display:flex;gap:5px}#mix button{font-size:12px;background:#151421dd;color:#ffcd34;border:1px solid #ffa826;padding:8px;box-shadow:none}#mix button[aria-pressed=false]{color:#b2acaf;border-color:#747180}@media(max-height:500px){#mix{top:auto;bottom:8px}}</style><div id=mix><button id=music>Music</button><button id=fx>FX</button></div><style>
+#receipt{position:fixed;inset:0;background:#0d0c19d9;display:grid;place-items:center;z-index:10}
+#slip{width:min(94vw,400px);max-height:94dvh;overflow:auto;background:#fff6df;color:#261f25;padding:18px 22px;text-align:center;animation:print .48s ease-out}
+#slip,#slip *{touch-action:pan-y}
+@keyframes print{from{transform:translateY(-35%);opacity:.1}}
+#slip h2{font:italic 1000 30px sans-serif;letter-spacing:-2px;margin:0;color:#d02920}
+#slip pre{font: bold 14px/1.45 monospace;border-block:2px dashed;padding:9px 0;white-space:pre-wrap}
+#slip button,#slip a,#level,#swap{display:inline-block;font:900 14px monospace;padding:11px 12px;margin:3px;background:#182940;color:white;border:0;box-shadow:none;text-decoration:none}
+#slip #again{background:#b42620;width:96%}#slip #share{background:#00695b}
+#status{font:12px/1.35 monospace;margin:6px;user-select:text;overflow-wrap:anywhere}
+#level{background:#282335;color:#ffdc48;margin:0 0 10px;border:1px solid #796348}
+#swap{position:fixed;right:5%;bottom:calc(7% + 104px);pointer-events:auto;border-radius:0;height:auto;width:auto}
+#tips{margin-top:12px}
+@media(max-height:500px){h1{font-size:17vh}#screen{padding:2vw}#level{padding:5px}#tips{margin:5px}#info{margin-bottom:5px}}
+@media(orientation:portrait){#screen{padding-top:10vh}}
+@media(max-width:470px){#info{font-size:13px}#tips{font-size:11px}#mix button{padding:6px}}@media(max-height:420px){#info{font-size:11px}#tips{font-size:9px}#level{font-size:11px}#screen{padding:1vw 4vw}}
+</style>
+<div id=receipt hidden><section id=slip><h2>BULK PANIC</h2>STERLING, VA • WAREHOUSE 03
+<pre id=items></pre><div id=score></div>
+<div id=status aria-live=polite></div>
+<button id=share>Share run ↗</button><a id=sms>Text</a><button id=fb>Facebook</button><button id=copy>Copy</button><button id=again>NEW RUN ▶</button></section></div>
+<canvas id=view></canvas><div id=pad hidden><div id=stick><div id=knob></div></div><button id=swap></button><button id=fire>FIRE</button></div><button id=pause hidden>Ⅱ</button>
+<div id=screen><b>COSTCO &nbsp; / &nbsp; STERLING, VA &nbsp; • &nbsp; V3</b><h1 id=titleText>BULK<br>PANIC</h1><p id=info>Grab milk and a kayak. Reach checkout.<br>Blast shoppers and incoming carts!</p><button id=level></button><button id=go>START RUN ▶</button><small id=tips></small></div>
 <script>
 const $=id=>document.getElementById(id),cv=$('view'),c=cv.getContext('2d'),{sin,cos,atan2,hypot,abs,min,max,floor,PI}=Math, touch=matchMedia('(pointer:coarse),(max-width:800px)').matches;
 $('tips').innerHTML=touch?'Left stick to move · Swipe to turn · Hold FIRE':'WASD move · ← → or mouse to aim<br>Space or click to fire · P pause';
@@ -51,14 +72,66 @@ try{best=+localStorage.bulkBest||0;lastRun=+localStorage.bulkLast||0}catch{}
 function clock(t){t=Math.round(t*100)/100;return floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
 if(best)$('tips').innerHTML+='<br>BEST '+clock(best)+' · LAST '+clock(lastRun)
 function size(){W=cv.width=480;H=cv.height=Math.round(W*innerHeight/innerWidth);F=min(W*.68,H*.94);c.imageSmoothingEnabled=false}onresize=size;size()
-function wall(x,y){x=floor(x);y=floor(y);return x<=0||x>=20||y<=0||y>=20?1:([4,5,9,10,14,15].includes(x)&&((y>=4&&y<=8)||(y>=12&&y<=16)))?2+x%4:0}
-function add(x,y,k){objs.push({x,y,k,t:1.1,dx:0,dy:0})}
-function reset(){particles=[];pools=[];walk=0;X=7.5;Y=18.6;A=-PI/2;hp=100;time=cool=hurt=ttl=0;spawn=4;objs=[];add(2,2,3);add(18,2,4);add(7.5,19,5);for(let [x,y] of [[7,14],[13,13],[3,9],[17,7],[8,3],[12,2],[2,16],[18,16]])add(x,y,objs.length%2)}
-reset();X=7.3;A=-1.76;objs[3].x=7.85;objs[3].y=16.5;add(7.78,17.15,2)
-function mode(s){state=s;$('mix').hidden=s==='play';if(s!=='play')track?.pause();keys={};shoot=false;joy=side=0;$('knob').style.transform='';$('screen').hidden=s==='play';$('pause').hidden=$('pad').hidden=s!=='play';if(s==='play')return;document.exitPointerLock?.();$('titleText').innerHTML=s==='win'?'HAUL<br>YEAH!':s==='pause'?'TIME<br>OUT':'CART<br>CRASH';$('go').textContent=s==='pause'?'RESUME ▶':'NEW RUN ▶';$('info').innerHTML=(s==='win'?'Checked out in '+clock(time):s==='pause'?'Run paused at '+clock(time):'Overrun in '+clock(time))+'<br>'+(best?'Best finish '+clock(best):'Grab both items and return to checkout.')}
+function wall(x,y){x=floor(x);y=floor(y);return x<=0||x>=26||y<=0||y>=20?1:x===4&&y<4?5:([4,5,9,10,14,15,20,21].includes(x)&&((y>=4&&y<=8)||(y>=12&&y<=16)))?2+x%4:0}
+let hard=false,weapon,ammo,reload,stats,list,boss,extra,boost,wave,notice,until,summary,url
+const names=['Stapler','Cheese MG','Foam cannon'],caps=[9,24,4],diff=()=>hard?'Snow Forecast':'Saturday Afternoon'
+const records=()=>'bulk3-'+Number(hard)
+function readBest(){try{best=Number(localStorage[records()])||0}catch{best=0}}
+$('level').onclick=()=>{hard=!hard;readBest();$('level').textContent=diff()+' ⇄';$('tips').innerHTML=help+(best?'<br>BEST '+clock(best):'')}
+const help=touch?'Stick to move · Swipe to turn · Tap weapon to swap':'WASD move · Arrows or mouse aim · Space fires<br>1–3 weapons · R reload · P pause'
+hard=true;$('level').onclick()
+function swap(i){weapon=i;reload=0;cool=.12;$('swap').textContent=names[i]}
+$('swap').onclick=()=>swap((weapon+1)%3)
+function finish(){
+let record=!best||time<best
+best=record?time:best
+try{localStorage[records()]=best;localStorage[records()+'last']=time}catch{}
+sound(1,1.32);mode('win');$('screen').hidden=$('mix').hidden=true;$('receipt').hidden=false
+let total=list.reduce((a,o)=>a+o.price,0)
+$('items').textContent=list.map(o=>o.name.padEnd(16)+'$'+(o.price/100).toFixed(2).padStart(6)).join('\n')+'\nTOTAL           $'+(total/100).toFixed(2).padStart(6)+'\n\nShoppers '+stats.hits+'   Carts '+stats.carts+'   HP '+Math.ceil(hp)+'\nReceipt checked ✓'
+$('score').innerHTML=diff()+' • '+clock(time)+'<br>'+(record?'NEW PERSONAL BEST':'BEST '+clock(best))
+summary='I beat Bulk Panic in '+clock(time)+' on '+diff()+'! '+list.length+' items, '+stats.carts+' carts destroyed and one very unhappy receipt checker. Can you beat my time?'
+url=/^https?:$/.test(location.protocol)?location.origin+location.pathname:''
+$('status').textContent='Share your time and challenge a friend.'
+$('sms').href='sms:'+(/iPhone|iPad|iPod/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(summary+(url?' '+url:''))
+$('slip').scrollTop=0
+}
+async function copyRun(facebook=false){
+let t=summary+(url?' '+url:'')
+try{await navigator.clipboard.writeText(t);$('status').textContent=facebook?'Score copied. Paste it into your Facebook post.':'Result copied!'}catch{$('status').textContent=t}
+}
+$('copy').onclick=()=>copyRun()
+$('share').onclick=async()=>{if(!navigator.share)return copyRun();try{await navigator.share({title:'Bulk Panic',text:summary,...(url?{url}:{})})}catch(e){if(e.name!=='AbortError')copyRun()}}
+$('fb').onclick=()=>{copyRun(true);window.open(url?'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url):'https://www.facebook.com/','_blank','noopener,noreferrer')}
+$('again').onclick=()=>{$('receipt').hidden=true;$('screen').hidden=$('mix').hidden=false;state='intro';$('titleText').innerHTML='BULK<br>PANIC';$('info').innerHTML=story;$('go').textContent='START RUN ▶';$('level').hidden=false;$('tips').innerHTML=help+'<br>BEST '+clock(best);demo()}
+const story='Energy samples turned shoppers feral.<br>“Just milk and a kayak. Five minutes, tops.”'
+$('info').innerHTML=story
+function add(x,y,k,role=0){let o={x,y,k,role,t:1.2,dx:0,dy:0,life:role===5?(hard?18:12):role===3?3:1};objs.push(o);return o}
+function item(x,y,name,price,k){let o=add(x,y,k);Object.assign(o,{name,price});list.push(o)}
+function alertRun(t){notice=t;until=time+3.4}
+function reset(){
+particles=[];pools=[];walk=0;X=7.5;Y=18.6;A=-PI/2;hp=100;time=cool=hurt=ttl=boost=until=0;spawn=6;objs=[];list=[];stats={hits:0,carts:0};ammo=caps.slice();swap(0);boss=null;extra=false;wave=8
+item(2,2,'Milk',379,3);item(24,2,'Kayak',34999,4);add(7.5,19,5)
+;[[7,14],[13,13],[3,9],[17,7],[8,3],[12,2],[2,16],[18,16],[23,9],[18,3]].forEach(([x,y],i)=>add(x,y,i%2,i%5))
+add(12,10,7);add(18,10,8);add(7,4,8);add(23,16,7)
+}
+function demo(){reset();X=7.3;A=-1.76;objs[3].x=7.85;objs[3].y=16.5;add(7.78,17.15,2)}
+demo()
+function cold(){return X<4&&Y<5}
+function checkout(){return !goals().length&&boss?.dead}
+function progress(){
+if(goals().length)return
+if(!extra){extra=true;let i=floor(Math.random()*3);item([12,18,7][i],10,['Eggs','Bread','Coffee'][i],[649,499,1699][i],6);alertRun('TEXT • “Can you grab '+list.at(-1).name.toLowerCase()+' too?”');sound(1,1.6);return}
+if(!boss){boss=add(7.5,18,0,5);alertRun('RECEIPT CHECKER • Clear checkout!')}
+}
+const roles=['Cart dad','Texter','Sprinter','Bulk buyer','Sample host','Receipt checker']
+const enemyArt=['#dc3323','#11b4c6','#f38523','#7c61bf','#42ac62','#f6cc36'].map((r,i)=>sprite(man,{...pal,r,w:i===5?'#172442':white}))
+const weapons=[gun,...['#fdba28','#28c5ea'].map((col,i)=>art(25,18,(r,g)=>{g.drawImage(gun,2,0);for(let x of [1,17]){r(x,3,7,13,ink);r(x+1,4,5,10,col);for(let j=5;j<13;j+=3)r(x+1,j,4,1,ink)}r(9,9,7,4,col);r(10,10,5,2,i?white:red)}))]
+imgs.push(sprite(['..wwww..','..yyyy..','.yooooy.','ywwwwwwy','ywrwwrwy','ywwwwwwy','yooooooy','xxxxxxxx'],pal),sprite(['..wwwww..','.wwrrrww.','wwrrrrrww','wwrrrrrww','.wwrrrww.','..wwwww..'],pal),sprite(['..ssss..','..aaaa..','..ayya..','..ayya..','..aaaa..','..ssss..'],pal))
+function mode(s){state=s;$('level').hidden=s==='pause';$('mix').hidden=s==='play';if(s!=='play')track?.pause();keys={};shoot=false;joy=side=0;$('knob').style.transform='';$('screen').hidden=s==='play';$('pause').hidden=$('pad').hidden=s!=='play';if(s==='play')return;document.exitPointerLock?.();$('titleText').innerHTML=s==='win'?'HAUL<br>YEAH!':s==='pause'?'TIME<br>OUT':'CART<br>CRASH';$('go').textContent=s==='pause'?'RESUME ▶':'NEW RUN ▶';$('info').innerHTML=(s==='win'?'Checked out in '+clock(time):s==='pause'?'Run paused at '+clock(time):'Overrun in '+clock(time))+'<br>'+(best?'Best finish '+clock(best):'Grab both items and return to checkout.')}
 function start(){audioStart();if(state!=='pause')reset();mode('play')}
 $('go').onclick=start;$('pause').onclick=()=>mode('pause');onblur=()=>{if(state==='play')mode('pause')}
-onkeydown=e=>{let k=e.code;if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;if(state!=='play'){if(k==='Enter'||k==='Space'||k==='KeyP')start();return}if(k==='KeyP'||k==='Escape')mode('pause');keys[k]=1};onkeyup=e=>keys[e.code]=0
+onkeydown=e=>{let k=e.code;if(state==='win')return;if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;if(state==='play'&&/^Digit[123]$/.test(k))swap(+k.at(-1)-1);if(state!=='play'){if(k==='Enter'||k==='Space'||k==='KeyP')start();return}if(k==='KeyP'||k==='Escape')mode('pause');keys[k]=1};onkeyup=e=>keys[e.code]=0
 let drag=null,lx;
 cv.onpointerdown=e=>{if(state!=='play')return;if(e.pointerType==='mouse'){shoot=true;cv.requestPointerLock?.()?.catch(()=>{})}else{drag=e.pointerId;lx=e.clientX;cv.setPointerCapture(drag)}}
 cv.onpointermove=e=>{if(document.pointerLockElement===cv)A+=e.movementX*.003;else if(drag===e.pointerId){A+=(e.clientX-lx)*4/innerWidth;lx=e.clientX}}
@@ -68,27 +141,45 @@ let stick=$('stick');stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId
 function clear(x,y){let n=hypot(X-x,Y-y)*12;for(let i=1;i<n;i++)if(wall(x+(X-x)*i/n,y+(Y-y)*i/n))return false;return true}
 function free(x,y){return !wall(x-.2,y-.2)&&!wall(x+.2,y-.2)&&!wall(x-.2,y+.2)&&!wall(x+.2,y+.2)}
 function say(m){msg=m;ttl=1.35}
-function goals(){return objs.filter(o=>o.k===3||o.k===4)}
+function goals(){return objs.filter(o=>o.name&&!o.dead)}
 function step(dt){
 for(let p of particles){p.x+=p.u*dt;p.y+=p.v*dt;p.w-=10*dt;p.z+=p.w*dt;if(p.z<=0&&!p.metal&&!wall(p.x,p.y))pools.push({...p,z:.005,color:p.color==='#ef2024'?'#af1021':'#67091d',radius:p.radius*2.6})}
 particles=particles.filter(p=>p.z>0&&!wall(p.x,p.y));if(pools.length>450)pools.splice(0,pools.length-450)
 time+=dt;cool-=dt;hurt-=dt;ttl-=dt;spawn-=dt;
 let f=joy+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0),s=side+(keys.KeyD||0)-(keys.KeyA||0);A+=((keys.ArrowRight||0)-(keys.ArrowLeft||0))*dt*2.6;
-let v=dt*4.6/max(1,hypot(f,s)),a=cos(A),b=sin(A),x=X+(a*f-b*s)*v,y=Y+(b*f+a*s)*v;if(s||f)walk+=dt*11;if(free(x,Y))X=x;if(free(X,y))Y=y;
-if(spawn<0){spawn=4;let x=X<10?18:2;add(x,Y<10?18:2,floor(Math.random()*2))}
-let target=null,near=99;
-for(let o of objs){
-let dx=X-o.x,dy=Y-o.y,d=hypot(dx,dy)||.001;
-if(o.k>=3){if(d<1.15&&o.k!==5){o.dead=true;sound(1);say(o.k===3?'MILK SECURED':'KAYAK SECURED');hp=min(100,hp+25)}
-if(o.k===5&&d<1.25&&!goals().length){best=best?min(best,time):time;try{localStorage.bulkBest=best;localStorage.bulkLast=time}catch{}sound(1,1.32);mode('win');return}continue}
-let sight=clear(o.x,o.y)
-if(sight&&dx*a+dy*b<0&&abs(dy*a-dx*b)<.48+d*.085&&d<near){near=d;target=o}
-if(d<.68){o.dead=true;if(hurt<=0){sound(2,.62);hurt=.65;hp-=o.k===2?15:20;if(hp<=0){mode('lost');return}}continue}
+let v=dt*(time<boost?6.6:4.6)/max(1,hypot(f,s)),a=cos(A),b=sin(A),x=X+(a*f-b*s)*v,y=Y+(b*f+a*s)*v;if(s||f)walk+=dt*11;if(free(x,Y))X=x;if(free(X,y))Y=y;
+if(cold())hp-=dt*(hard?4:2)
+if(hp<=0){mode('lost');return}
+if(time>wave&&!boss&&objs.length<35){wave=time+16;alertRun('FREE SAMPLES • Stampede in aisle 10!');for(let x of [3,8,13,18,23])add(x,10,1,2)}
+if(spawn<0&&objs.length<34){spawn=hard?3:6;add(X<10?23:2,Y<10?18:2,0,floor(Math.random()*5))}
+let targets=[]
+for(let o of [...objs]){
+let dx=X-o.x,dy=Y-o.y,d=hypot(dx,dy)||.001
+if(o.k>=3){
+if(d<1.15&&o.k!==5){o.dead=true;sound(1);if(o.name){say(o.name+' secured');hp=min(100,hp+12);progress()}else if(o.k===7){hp=min(100,hp+40);say('HOT DOG +40 HP')}else{boost=time+7;say('COFFEE • SPEED UP')}}
+if(o.k===5&&d<1.25&&checkout()){finish();return}continue}
+let sight=clear(o.x,o.y),r=o.role
+if(sight&&dx*a+dy*b<0&&abs(dy*a-dx*b)<.48+d*(weapon===2?.34:.09)&&d<(weapon===2?9:22))targets.push([d,o])
+if(d<.72){if(r!==5)o.dead=true;if(hurt<=0){sound(2,.62);hurt=.75;hp-=(o.k===2?11:15)*(hard?1.3:1);if(hp<=0){mode('lost');return}}continue}
 if(o.k===2){o.x+=o.dx*dt;o.y+=o.dy*dt;if(wall(o.x,o.y))o.dead=true}
-else if(sight&&d<14){o.t-=dt;if(o.t<0&&d>2){o.t=3.4;add(o.x,o.y,2);Object.assign(objs.at(-1),{dx:dx/d*4,dy:dy/d*4})}
-let u=1.13*dt/d;if(free(o.x+dx*u,o.y+dy*u)){o.x+=dx*u;o.y+=dy*u}}
+else if(sight&&d<15){
+o.t-=dt
+if(o.t<0&&d>2){
+o.t=r===5?1.75:3.8
+if(r===0||r===5)Object.assign(add(o.x,o.y,2),{dx:dx/d*4,dy:dy/d*4})
+if(r===4&&objs.length<30)add(o.x,o.y,1,2)
 }
-if((keys.Space||shoot)&&cool<=0){cool=.21;sound(0,1.24,.44);if(target){burst(target);target.dead=true;hit=.13}}
+let u=[1.1,1.45,2.25,.85,.6,0][r]*dt/d*(hard?1.3:1),w=r===1?sin(time*5)*1.5:0
+if(free(o.x+(dx-dy*w)*u,o.y+(dy+dx*w)*u)){o.x+=(dx-dy*w)*u;o.y+=(dy+dx*w)*u}
+}}
+if(reload>0){reload-=dt;if(reload<=0){ammo[weapon]=caps[weapon];sound(1,.65,.25)}}
+else if(ammo[weapon]===0||keys.KeyR&&ammo[weapon]<caps[weapon])reload=.8
+else if((keys.Space||shoot)&&cool<=0){cool=[.22,.092,.56][weapon];ammo[weapon]--;sound(0,[1.24,1.8,.73][weapon],.42)
+for(let [,target] of targets.sort((a,b)=>a[0]-b[0]).slice(0,weapon===2?8:1)){
+if(target.dead)continue
+hit=.13;target.life-=[2,1,4][weapon];target.flash=time+.1
+if(target.life<=0){burst(target);target.dead=true;if(target.k===2)stats.carts++;else stats.hits++;if(target===boss)alertRun('RECEIPT APPROVED • Walk to X')}
+}}
 objs=objs.filter(o=>!o.dead);hit-=dt
 }
 let hit=0
@@ -104,7 +195,7 @@ if(i>2){
 let ox=X+d*a,oy=Y+d*b
 for(let k of [0,1]){
 let base=k?oy:ox,slope=(k?a:-b)*d/F;if(abs(slope)<.00001)continue
-let low=max(0,floor(base-240*abs(slope))),high=min(21,base+240*abs(slope))
+let low=max(0,floor(base-240*abs(slope))),high=min(27,base+240*abs(slope))
 for(let n=low;n<=high;n++){let xx=240+(n-base)/slope;if(xx>=0&&xx<480)rect(xx,M+i,1,1,'#27203855')}
 }
 if(i%3===0)for(let n=0;n<32;n++)rect((n*197+i*137)%480,M+i,2,1,'#fff1')
@@ -123,29 +214,38 @@ let x=240+F*(dy*a-dx*b)/d,y=M+F*(.85-p.z)/d,r=max(1,p.radius*F/d)
 if(depth[floor(x)]>d&&y<H+10)rect(x-r,y,2*r,p.z<.01?max(1,r*.54):r*1.65,p.color)
 }}
 debris(pools)
+if(!intro)for(let [sx,sy,txt] of [[2,4.6,'01 DAIRY'],[7.5,9,'02 BAKERY'],[12,12,'03 GROCERY'],[18,9,'04 CAFE'],[24,5,'05 OUTDOORS'],[7.5,17.5,'06 CHECKOUT']]){
+let dx=sx-X,dy=sy-Y,d=dx*a+dy*b,x=240+F*(dy*a-dx*b)/d,y=M-F*1.03/d,z=min(17,65/d)
+if(d>1&&d<11&&depth[floor(x)]>d){let w=z*(txt.length*.62+1);rect(x-w/2,y-z,w,z*1.45,'#982027');rect(x-w/2,y-z,w,2,white);label(txt,x,y+1,white,z)}
+}
 for(let o of objs){o.z=(o.x-X)*a+(o.y-Y)*b}
 for(let o of [...objs].sort((l,r)=>r.z-l.z)){
-let d=o.z;if(d<.15)continue;let img=imgs[o.k],x=240+F*((o.y-Y)*a-(o.x-X)*b)/d,h=F*[1.43,1.43,.79,.85,1.7,1.3][o.k]/d,w=h*img.width/img.height,y=M+.85*F/d-h-(o.k>=3?5+3*sin(time*5):0)
+let d=o.z;if(d<.15)continue;let img=o.k<2?enemyArt[o.role]:imgs[o.k],x=240+F*((o.y-Y)*a-(o.x-X)*b)/d,h=F*[1.43,1.43,.79,.85,1.7,1.3,.8,.5,.65][o.k]*(o.role===5?1.38:o.role===3?1.18:1)/d,w=h*img.width/img.height,y=M+.85*F/d-h-(o.k>=3?5+3*sin(time*5):0)
 if(depth[floor(x)]>d&&d>.55){c.fillStyle=o.k>=3?'#ffce3444':'#0d071c66';c.beginPath();c.ellipse(x,M+.85*F/d,w*.53,h*.07,0,0,Math.PI*2);c.fill()}
-if(o.k<2&&!intro)y-=abs(sin(time*8+o.x))*h*.04
+if(o.flash>time)c.globalAlpha=.48;if(o.k<2&&!intro)y-=abs(sin(time*8+o.x))*h*.04
 for(let i=max(0,floor(x-w/2));i<min(W,x+w/2);i++)if(depth[i]>d)c.drawImage(img,max(0,floor((i-x+w/2)*img.width/w)),0,1,img.height,i,floor(y),1,floor(h))
-if(o.k>=3&&depth[floor(x)]>d)label(['MILK','KAYAK','EXIT'][o.k-3],x,y-6,yellow)
+c.globalAlpha=1
+if(!intro&&depth[floor(x)]>d&&o.k!==2&&d<12)label(o.name||o.k>=3&&['','','','','','CHECKOUT','','+40 HP','SPEED'][o.k]||roles[o.role],x,max(57,y-6),o.k>=3?yellow:white,10)
 }
 debris(particles)
 let shade=c.createRadialGradient(240,M,40,240,M,max(275,M*1.2));shade.addColorStop(0,'#110d2200');shade.addColorStop(1,hurt>.2?'#c2101dcc':'#09041b96');c.fillStyle=shade;c.fillRect(0,0,W,H)
 if(intro)return
-let g=min(H*.42,145),bottom=H-g+(cool>0?cool*60:0)
-if(cool>.12)for(let i=0;i<12;i++){c.save();c.translate(240,bottom);c.rotate(i*PI/6);rect(-4,0,8,i%2?25:43,i%2?white:yellow);c.restore()}
-c.drawImage(gun,240-g*.58+sin(walk)*5,bottom+abs(cos(walk))*4,g*1.16,g)
+let g=min(H*.42,145),bottom=H-g+max(0,cool-[.22,.092,.56][weapon]+.16)*65+(reload>0?sin(reload*PI/.8)*g*.74:0)
+if(cool>[.22,.092,.56][weapon]-.07)for(let i=0;i<12;i++){c.save();c.translate(240,bottom);c.rotate(i*PI/6);rect(-4,0,8,i%2?25:43,i%2?white:yellow);c.restore()}
+c.drawImage(weapons[weapon],240-g*.58+sin(walk)*5,bottom+abs(cos(walk))*4,g*1.16,g)
 if(hurt>.38)rect(0,0,W,H,'#ff210037')
 for(let i of [-1,1]){rect(239+i*6,M,4,2,hit>0?red:white);rect(240,M+i*6-1,2,4,hit>0?red:white)}
-let m=H>500?6:3;rect(6,6,21*m,21*m,'#0b0c19db')
-for(let i=0;i<21;i++)for(let j=0;j<21;j++)if(wall(i,j))rect(6+i*m,6+j*m,m,m,'#60657a')
-for(let o of objs)if(o.k>=3)label('MKX'[o.k-3],6+o.x*m,10+o.y*m,o.k===5?'#59ffac':yellow,m+8)
+let m=H>500?5:3;rect(6,6,27*m,21*m,'#0b0c19db')
+for(let i=0;i<27;i++)for(let j=0;j<21;j++)if(wall(i,j))rect(6+i*m,6+j*m,m,m,'#60657a')
+for(let o of objs)if(o.name||o.k===5||o===boss)label(o===boss?'!':o.name?o.name[0]:'X',6+o.x*m,10+o.y*m,o.k===5?'#59ffac':yellow,m+8)
 c.save();c.translate(6+X*m,6+Y*m);c.rotate(A);c.fillStyle='#65faff';c.beginPath();c.moveTo(7,0);c.lineTo(-4,-4);c.lineTo(-4,4);c.fill();c.restore()
-rect(156,5,168,43,'#100e1bef');label(clock(time),240,24,white,18);label(goals().length?goals().map(o=>o.k===3?'M MILK':'K KAYAK').join(' + '):'X CHECKOUT',240,41,yellow)
+rect(156,5,168,43,'#100e1bef');label(clock(time),240,24,white,18);label(goals().length?goals().map(o=>o.name.toUpperCase()).join(' + '):checkout()?'X CHECKOUT':'! RECEIPT CHECKER',240,41,yellow)
 rect(334,7,78,22,ink);rect(337,10,72*hp/100,16,red);label(hp+' HP',373,22)
-if(ttl>0)label(msg,240,70,yellow,16)
+rect(170,H-22,140,22,ink);label(reload>0?'RELOADING':names[weapon]+' '+ammo[weapon]+'/'+caps[weapon],240,H-7,yellow,12)
+if(cold()){rect(0,0,W,H,'#69eaff35');label('DAIRY • FREEZING',240,H-32,'#82ffff')}
+if(boss&&!boss.dead){rect(165,49,150,6,ink);rect(165,49,150*boss.life/(hard?18:12),6,red)}
+if(until>time){rect(104,59,272,21,ink);label(notice,240,74,yellow,11)}
+else if(ttl>0)label(msg,240,70,yellow,14)
 }
 let before=performance.now();function loop(now){let dt=(now-before)/1000;before=now;if(state==="play"){time+=max(0,dt-.1);step(min(.1,dt))}render();requestAnimationFrame(loop)}requestAnimationFrame(loop)
 </script></html>
