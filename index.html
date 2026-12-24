@@ -1,0 +1,110 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Bulk Panic | Northern Virginia</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#12101b;color:ivory;font:bold 15px monospace;overflow:hidden}canvas,#screen,#pad{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}#screen{display:flex;justify-content:center;align-items:flex-start;flex-direction:column;padding:6vw;background:linear-gradient(90deg,#0c0915fa,#110e21c9 34%,transparent 76%)}[hidden]{display:none!important}
+h1{font:1000 min(15vw,23vh)/.8 Impact,'Arial Black',sans-serif;letter-spacing:-.07em;transform:skew(-10deg) scaleX(.87);transform-origin:left;margin: .1em 0 .18em;background:linear-gradient(#fffbd6,#ffcc33 44%,#ff8615 56%,#fa3821);background-clip:text;color:transparent;filter:drop-shadow(0 5px #871d20) drop-shadow(0 5px #160f18)}
+b{color:#ffdc48;letter-spacing:.12em;font-size:clamp(11px,1.4vw,18px)}p{line-height:1.55;margin:0 0 1em;text-shadow:1px 2px black}button{font:900 18px monospace;color:#160f18;background:#ffcf32;border:0;padding:15px 26px;box-shadow:0 5px #b84618;cursor:pointer}button:active{transform:translateY(3px)}small{margin-top:20px;color:#e2d9d1;line-height:1.6}#pad{pointer-events:none;display:none}#pad>*{pointer-events:auto;position:absolute;border-radius:50%;bottom:7%;width:100px;height:100px;border:3px solid #fffc;background:#1117;color:white;box-shadow:none;padding:0}#stick{left:6%;display:grid;place-items:center}#knob{width:40px;height:40px;background:#fffc;border-radius:100%}#fire{right:6%;background:#c32b1fc9}#pause{position:fixed;right:12px;top:10px;padding:8px 12px;box-shadow:none}
+@media(pointer:coarse),(max-width:800px){#pad{display:block}}@media(orientation:portrait){#screen{background:linear-gradient(#100c1bf5,transparent 56%,#100c1bf5);justify-content:flex-start;padding-top:8vh}h1{font-size:20vw}p{margin-top:auto}small{margin-bottom:4vh}}@media(max-height:500px){body{font-size:12px}small{margin-top:10px}button{padding:9px 18px}#screen{padding:4vw}}
+</style>
+<canvas id=view></canvas><div id=pad hidden><div id=stick><div id=knob></div></div><button id=fire>FIRE</button></div><button id=pause hidden>Ⅱ</button>
+<div id=screen><b>COSTCO &nbsp; / &nbsp; STERLING, VA</b><h1 id=titleText>BULK<br>PANIC</h1><p id=info>Grab milk and a kayak. Reach checkout.<br>Blast shoppers and incoming carts!</p><button id=go>START RUN ▶</button><small id=tips></small></div>
+<script>
+const $=id=>document.getElementById(id),cv=$('view'),c=cv.getContext('2d'),{sin,cos,atan2,hypot,abs,min,max,floor,PI}=Math, touch=matchMedia('(pointer:coarse),(max-width:800px)').matches;
+$('tips').innerHTML=touch?'Left stick to move · Swipe to turn · Hold FIRE':'WASD move · ← → or mouse to aim<br>Space or click to fire · P pause';
+function art(w,h,fn){let a=document.createElement('canvas');a.width=w;a.height=h;let g=a.getContext('2d');fn((x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x,y,w,h)},g);return a}
+const ink='#171324',white='#fff7dd',yellow='#ffdb39',red='#e83827',steel='#8796ac';
+let racks=Array.from({length:5},(_,n)=>art(128,128,(r,g)=>{
+r(0,0,128,128,n?'#2d2530':'#aba7a0')
+if(!n){for(let i=0;i<128;i+=8)r(i,0,2,128,'#888486');r(0,42,128,38,white);r(0,80,128,6,red);g.fillStyle='#d92126';g.font='italic 900 25px sans-serif';g.fillText('COSTCO',7,68);r(0,116,128,12,'#354268');return}
+for(let y=0;y<128;y+=32){
+for(let i=4;i<124;i+=20){let k=['#ad6537','#3268aa','#db4931','#dbad69','#369877','#c4b294'][(i+y+n*3)% 7 %6];r(i,y+4,19,22,k);r(i,y+4,19,2,'#ffffff55');r(i+15,y+5,4,21,'#19102155');r(i+2,y+10,11,9,white);r(i+4,y+12,7,3,k);r(i+2,y+22,8,2,ink)}
+r(0,y+26,128,6,'#ab341e');r(0,y+26,128,3,'#ff7929');r(52,y+25,23,7,white);g.fillStyle=ink;g.font='bold 7px monospace';g.fillText('19.99',53,y+31)}
+r(0,0,6,128,'#194051');r(1,0,2,128,'#459493');for(let i=1;i<128;i+=5)r(3,i,2,2,ink)
+}))
+function sprite(rows,p){return art(Math.max(...rows.map(s=>s.length)),rows.length,(r)=>rows.forEach((s,y)=>[...s].forEach((v,x)=>{if(p[v])r(x,y,1,1,p[v])})))}
+let pal={x:ink,w:white,r:red,y:yellow,s:steel,d:'#41455b',o:'#ff8921',f:'#ffbb82',b:'#a6533e',a:'#5be7ff'}
+let man=['......xxxxx......','.....xrrrrrx.....','....xrrwwwrrx....','....xxxxxxxxxx...','....xfffbffbx....','....xxffffxxx....','....xfxxfxwfx....','....xfwfbbfbx....','.....fbxxxxbx....','....xxfxwwxbx....','..xxrrbbbbbrrxx..','.xrrrwwrrwwrrrdx.','xrrdrwwrrwwrdrrrx','xrrxrrrrrrrrrxrrx','xffxrrrwwwwrrxffx','xbfxrrrwwwwrrxfbx','.xxdrrrrrrrrdxxx.','...xddddddddx....','...xssddxddsx....','...xssdx.xdsx....','...xssdx.xdsx....','..xwwwdx.xdwwx...','..xxxxxx.xxxxx...']
+let cart=sprite(['rrrrrrrrrrrrrrrrr','.d.............d.','.sssssssssssssss.','.s.w.w.w.w.w.w.s.','.sssssssssssssss.','..sw.w.w.w.w.ws..','..sssssssssssss..','..sw.w.w.w.w.ws..','..ddddddddddddd..','...s.........s...','..xsssssssssssx..','..xdx.......xdx..','..xxx.......xxx..'],pal)
+let imgs=[sprite(man,pal),sprite(man,{...pal,r:'#31bacc',f:'#ce8753'}),cart,sprite(['..rrrr...','..wwww...','.wwwwwww.','wwwwwxxww','wwwwwxxww','wwwwwwwww','aaaaaaaaa','aawawawaa','aawwwwwaa','aaaaaaaaa','wwwwwwwww','sssssssss'],pal),sprite(['....y....','...yyy...','..yoyyo..','..yoyyo..','.yooooor.','.yoxxxor.','.yoxdxor.','.yoxdxor.','.yoxxxor.','.yooooor.','..yooor..','..yoor...','...yor...','...yo....','....o....'],pal),art(80,52,(r,g)=>{r(0,0,80,52,'#067567');r(2,2,76,48,'#13b396');g.fillStyle=white;g.font='900 12px sans-serif';g.fillText('CHECKOUT',2,16,76);r(36,21,8,18,white);for(let i=0;i<10;i++)r(26+i,32+i,28-i*2,2,white)})]
+let gun=sprite(['.........rrr.........','.......xxxxxxx.......','......xwsssssdx......','......xsddddddx......','.....xwsxxxxxdxx.....','.....xsdxxxxxddx.....','....xwsddsssdddx.....','....xsddxxxxxdddx....','...xwsdxrrrrrxddx....','...xsddxryyyrxddx....','..xxdddxrrrrrxddxx...','.xoodddxxxxxxxdddox..','xyroxxxxxxxxxxxxxrox.','xorxwsssssssssssdxrox','xrrxsddddddddddddxrrx','xbbxdxxxyyyyyxxxdxbbx','xffxdxxxxxxxxxxxdxffx','xffxdsssssssssssdxffx'],pal)
+let W,H,F,X,Y,A,hp,objs,state='intro',time,keys={},cool,hurt,msg,ttl,spawn,joy=0,side=0,shoot=false,best=0,lastRun=0;
+try{best=+localStorage.bulkBest||0;lastRun=+localStorage.bulkLast||0}catch{}
+function clock(t){t=Math.round(t*100)/100;return floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
+if(best)$('tips').innerHTML+='<br>BEST '+clock(best)+' · LAST '+clock(lastRun)
+function size(){W=cv.width=480;H=cv.height=Math.round(W*innerHeight/innerWidth);F=min(W*.68,H*.94);c.imageSmoothingEnabled=false}onresize=size;size()
+function wall(x,y){x=floor(x);y=floor(y);return x<=0||x>=20||y<=0||y>=20?1:([4,5,9,10,14,15].includes(x)&&((y>=4&&y<=8)||(y>=12&&y<=16)))?2+x%4:0}
+function add(x,y,k){objs.push({x,y,k,t:1.1,dx:0,dy:0})}
+function reset(){X=7.5;Y=18.6;A=-PI/2;hp=100;time=cool=hurt=ttl=0;spawn=4;objs=[];add(2,2,3);add(18,2,4);add(7.5,19,5);for(let [x,y] of [[7,14],[13,13],[3,9],[17,7],[8,3],[12,2],[2,16],[18,16]])add(x,y,objs.length%2)}
+reset();X=7.3;A=-1.76;objs[3].x=7.85;objs[3].y=16.5;add(7.78,17.15,2)
+function mode(s){state=s;keys={};shoot=false;joy=side=0;$('knob').style.transform='';$('screen').hidden=s==='play';$('pause').hidden=$('pad').hidden=s!=='play';if(s==='play')return;document.exitPointerLock?.();$('titleText').innerHTML=s==='win'?'HAUL<br>YEAH!':s==='pause'?'TIME<br>OUT':'CART<br>CRASH';$('go').textContent=s==='pause'?'RESUME ▶':'NEW RUN ▶';$('info').innerHTML=(s==='win'?'Checked out in '+clock(time):s==='pause'?'Run paused at '+clock(time):'Overrun in '+clock(time))+'<br>'+(best?'Best finish '+clock(best):'Grab both items and return to checkout.')}
+function start(){if(state!=='pause')reset();mode('play')}
+$('go').onclick=start;$('pause').onclick=()=>mode('pause');onblur=()=>{if(state==='play')mode('pause')}
+onkeydown=e=>{let k=e.code;if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;if(state!=='play'){if(k==='Enter'||k==='Space'||k==='KeyP')start();return}if(k==='KeyP'||k==='Escape')mode('pause');keys[k]=1};onkeyup=e=>keys[e.code]=0
+let drag=null,lx;
+cv.onpointerdown=e=>{if(state!=='play')return;if(e.pointerType==='mouse'){shoot=true;cv.requestPointerLock?.()?.catch(()=>{})}else{drag=e.pointerId;lx=e.clientX;cv.setPointerCapture(drag)}}
+cv.onpointermove=e=>{if(document.pointerLockElement===cv)A+=e.movementX*.003;else if(drag===e.pointerId){A+=(e.clientX-lx)*4/innerWidth;lx=e.clientX}}
+cv.onpointerup=cv.onpointercancel=()=>{drag=null;shoot=false}
+$('fire').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);shoot=true};$('fire').onpointerup=$('fire').onpointercancel=()=>shoot=false
+let stick=$('stick');stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove(e)};stick.onpointermove=e=>{if(!stick.hasPointerCapture(e.pointerId))return;let b=stick.getBoundingClientRect(),x=e.clientX-b.left-50,y=e.clientY-b.top-50,d=max(32,hypot(x,y));joy=-y/d;side=x/d;$('knob').style.transform='translate('+side*32+'px,'+(-joy*32)+'px)'};stick.onpointerup=stick.onpointercancel=()=>{side=joy=0;$('knob').style.transform=''}
+function clear(x,y){let n=hypot(X-x,Y-y)*12;for(let i=1;i<n;i++)if(wall(x+(X-x)*i/n,y+(Y-y)*i/n))return false;return true}
+function free(x,y){return !wall(x-.2,y-.2)&&!wall(x+.2,y-.2)&&!wall(x-.2,y+.2)&&!wall(x+.2,y+.2)}
+function say(m){msg=m;ttl=1.35}
+function goals(){return objs.filter(o=>o.k===3||o.k===4)}
+function step(dt){
+time+=dt;cool-=dt;hurt-=dt;ttl-=dt;spawn-=dt;
+let f=joy+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0),s=side+(keys.KeyD||0)-(keys.KeyA||0);A+=((keys.ArrowRight||0)-(keys.ArrowLeft||0))*dt*2.6;
+let v=dt*4.6/max(1,hypot(f,s)),a=cos(A),b=sin(A),x=X+(a*f-b*s)*v,y=Y+(b*f+a*s)*v;if(free(x,Y))X=x;if(free(X,y))Y=y;
+if(spawn<0){spawn=4;let x=X<10?18:2;add(x,Y<10?18:2,floor(Math.random()*2))}
+let target=null,near=99;
+for(let o of objs){
+let dx=X-o.x,dy=Y-o.y,d=hypot(dx,dy)||.001;
+if(o.k>=3){if(d<1.15&&o.k!==5){o.dead=true;say(o.k===3?'MILK SECURED':'KAYAK SECURED');hp=min(100,hp+25)}
+if(o.k===5&&d<1.25&&!goals().length){best=best?min(best,time):time;try{localStorage.bulkBest=best;localStorage.bulkLast=time}catch{}mode('win');return}continue}
+let sight=clear(o.x,o.y)
+if(sight&&dx*a+dy*b<0&&abs(dy*a-dx*b)<.48+d*.085&&d<near){near=d;target=o}
+if(d<.68){o.dead=true;if(hurt<=0){hurt=.65;hp-=o.k===2?15:20;if(hp<=0){mode('lost');return}}continue}
+if(o.k===2){o.x+=o.dx*dt;o.y+=o.dy*dt;if(wall(o.x,o.y))o.dead=true}
+else if(sight&&d<14){o.t-=dt;if(o.t<0&&d>2){o.t=3.4;add(o.x,o.y,2);Object.assign(objs.at(-1),{dx:dx/d*4,dy:dy/d*4})}
+let u=1.13*dt/d;if(free(o.x+dx*u,o.y+dy*u)){o.x+=dx*u;o.y+=dy*u}}
+}
+if((keys.Space||shoot)&&cool<=0){cool=.21;if(target){target.dead=true;hit=.13}}
+objs=objs.filter(o=>!o.dead);hit-=dt
+}
+let hit=0
+function rect(x,y,w,h,k){c.fillStyle=k;c.fillRect(floor(x),floor(y),Math.ceil(w),Math.ceil(h))}
+function label(t,x,y,k=white,z=12){c.font='900 '+z+'px monospace';c.textAlign='center';c.fillStyle=ink;c.fillText(t,x+1,y+2);c.fillStyle=k;c.fillText(t,x,y)}
+function render(){
+let a=cos(A),b=sin(A),M=floor(H/2),depth=[],intro=state==='intro'
+for(let i=0;i<=M;i++){
+let d=F*.85/(i+.1),u=floor(55+min(80,350/d))
+rect(0,M+i,W,1,'rgb('+u+','+u+','+(u+5)+')');rect(0,M-i,W,1,'#454554')
+let z=d*1.47,j=Y+z*b,l=X+z*a
+if(z%2<.15)rect(0,M-i,W,1,'#262736')
+if(z%4<.42)for(let t=-10;t<=10;t++)rect(240+(t*3-1)*F/z,M-i,2*F/z,1,'#fffce1')
+}
+for(let i=0;i<W;i++){
+let q=(i-240)/F,dx=a-b*q,dy=b+a*q,x=floor(X),y=floor(Y),sx=dx<0?-1:1,sy=dy<0?-1:1,tx=abs(1/dx),ty=abs(1/dy),p=(dx<0?X-x:x+1-X)*tx,r=(dy<0?Y-y:y+1-Y)*ty,d,k,horizontal;
+do{horizontal=p>r;if(horizontal){y+=sy;d=r;r+=ty}else{x+=sx;d=p;p+=tx}k=wall(x,y)}while(!k)
+depth.push(d);let h=F*2.1/d,top=floor(M-h*.595),u=horizontal?X+dx*d:Y+dy*d
+c.drawImage(racks[k-1],floor((u%1)*128),0,1,128,i,top,1,Math.ceil(h));rect(i,top,1,h,'rgba(8,5,22,'+min(.76,d*.044+(horizontal?.02:.2))+')')}
+for(let o of objs){o.z=(o.x-X)*a+(o.y-Y)*b}
+for(let o of [...objs].sort((l,r)=>r.z-l.z)){
+let d=o.z;if(d<.15)continue;let img=imgs[o.k],x=240+F*((o.y-Y)*a-(o.x-X)*b)/d,h=F*[1.43,1.43,.79,.85,1.7,1.3][o.k]/d,w=h*img.width/img.height,y=M+.85*F/d-h-(o.k>=3?5+3*sin(time*5):0)
+for(let i=max(0,floor(x-w/2));i<min(W,x+w/2);i++)if(depth[i]>d)c.drawImage(img,max(0,floor((i-x+w/2)*img.width/w)),0,1,img.height,i,floor(y),1,floor(h))
+if(o.k>=3&&depth[floor(x)]>d)label(['MILK','KAYAK','EXIT'][o.k-3],x,y-6,yellow)
+}
+if(intro)return
+let g=min(H*.42,145),bottom=H-g+(cool>0?cool*60:0)
+if(cool>.12)for(let i=0;i<12;i++){c.save();c.translate(240,bottom);c.rotate(i*PI/6);rect(-4,0,8,i%2?25:43,i%2?white:yellow);c.restore()}
+c.drawImage(gun,240-g*.58,bottom,g*1.16,g)
+if(hurt>.38)rect(0,0,W,H,'#ff210037')
+for(let i of [-1,1]){rect(239+i*6,M,4,2,hit>0?red:white);rect(240,M+i*6-1,2,4,hit>0?red:white)}
+let m=H>500?6:3;rect(6,6,21*m,21*m,'#0b0c19db')
+for(let i=0;i<21;i++)for(let j=0;j<21;j++)if(wall(i,j))rect(6+i*m,6+j*m,m,m,'#60657a')
+for(let o of objs)if(o.k>=3)label('MKX'[o.k-3],6+o.x*m,10+o.y*m,o.k===5?'#59ffac':yellow,m+8)
+c.save();c.translate(6+X*m,6+Y*m);c.rotate(A);c.fillStyle='#65faff';c.beginPath();c.moveTo(7,0);c.lineTo(-4,-4);c.lineTo(-4,4);c.fill();c.restore()
+rect(156,5,168,43,'#100e1bef');label(clock(time),240,24,white,18);label(goals().length?goals().map(o=>o.k===3?'M MILK':'K KAYAK').join(' + '):'X CHECKOUT',240,41,yellow)
+rect(334,7,78,22,ink);rect(337,10,72*hp/100,16,red);label(hp+' HP',373,22)
+if(ttl>0)label(msg,240,70,yellow,16)
+}
+let before=performance.now();function loop(now){let dt=(now-before)/1000;before=now;if(state==="play"){time+=max(0,dt-.1);step(min(.1,dt))}render();requestAnimationFrame(loop)}requestAnimationFrame(loop)
+</script></html>
