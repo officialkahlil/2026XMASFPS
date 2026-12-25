@@ -21,13 +21,15 @@ b{color:#ffdc48;letter-spacing:.12em;font-size:clamp(11px,1.4vw,18px)}p{line-hei
 @media(max-height:500px){h1{font-size:17vh}#screen{padding:2vw}#level{padding:5px}#tips{margin:5px}#info{margin-bottom:5px}}
 @media(orientation:portrait){#screen{padding-top:10vh}}
 @media(max-width:470px){#info{font-size:13px}#tips{font-size:11px}#mix button{padding:6px}}@media(max-height:420px){#info{font-size:11px}#tips{font-size:9px}#level{font-size:11px}#screen{padding:1vw 4vw}}
+#fire{background:#571e29ac;overflow:visible}#trigger{pointer-events:none;display:grid;place-items:center;margin:auto;background:#c83321;border:2px solid #ffa17c;border-radius:100%;width:62px;height:62px;font-size:15px}
+#stick:before{content:"◀　　　▶";position:absolute;font-size:13px;color:white;white-space:pre}
 </style>
 <div id=receipt hidden><section id=slip><h2>BULK PANIC</h2>STERLING, VA • WAREHOUSE 03
 <pre id=items></pre><div id=score></div>
 <div id=status aria-live=polite></div>
 <button id=share>Share run ↗</button><a id=sms>Text</a><button id=fb>Facebook</button><button id=copy>Copy</button><button id=again>NEW RUN ▶</button></section></div>
-<canvas id=view></canvas><div id=pad hidden><div id=stick><div id=knob></div></div><button id=swap></button><button id=fire>FIRE</button></div><button id=pause hidden>Ⅱ</button>
-<div id=screen><b>COSTCO &nbsp; / &nbsp; STERLING, VA &nbsp; • &nbsp; V3</b><h1 id=titleText>BULK<br>PANIC</h1><p id=info>Grab milk and a kayak. Reach checkout.<br>Blast shoppers and incoming carts!</p><button id=level></button><button id=go>START RUN ▶</button><small id=tips></small></div>
+<canvas id=view></canvas><div id=pad hidden><div id=stick><div id=knob></div></div><button id=swap></button><button id=fire><span id=trigger>FIRE</span></button></div><button id=pause hidden>Ⅱ</button>
+<div id=screen><b>COSTCO &nbsp; / &nbsp; STERLING, VA &nbsp; • &nbsp; V3.1</b><h1 id=titleText>BULK<br>PANIC</h1><p id=info>Grab milk and a kayak. Reach checkout.<br>Blast shoppers and incoming carts!</p><button id=level></button><button id=go>START RUN ▶</button><small id=tips></small></div>
 <script>
 const $=id=>document.getElementById(id),cv=$('view'),c=cv.getContext('2d'),{sin,cos,atan2,hypot,abs,min,max,floor,PI}=Math, touch=matchMedia('(pointer:coarse),(max-width:800px)').matches;
 $('tips').innerHTML=touch?'Left stick to move · Swipe to turn · Hold FIRE':'WASD move · ← → or mouse to aim<br>Space or click to fire · P pause';
@@ -78,7 +80,7 @@ const names=['Stapler','Cheese MG','Foam cannon'],caps=[9,24,4],diff=()=>hard?'S
 const records=()=>'bulk3-'+Number(hard)
 function readBest(){try{best=Number(localStorage[records()])||0}catch{best=0}}
 $('level').onclick=()=>{hard=!hard;readBest();$('level').textContent=diff()+' ⇄';$('tips').innerHTML=help+(best?'<br>BEST '+clock(best):'')}
-const help=touch?'Stick to move · Swipe to turn · Tap weapon to swap':'WASD move · Arrows or mouse aim · Space fires<br>1–3 weapons · R reload · P pause'
+const help=touch?'Left stick moves · Swipe to turn<br>Drag FIRE to aim while shooting · Double-flick to dodge':'WASD move · Double-tap A/D to dodge<br>Mouse or arrows aim · Space fires · 1–3 weapons · R reload · P pause'
 hard=true;$('level').onclick()
 function swap(i){weapon=i;reload=0;cool=.12;$('swap').textContent=names[i]}
 $('swap').onclick=()=>swap((weapon+1)%3)
@@ -128,16 +130,58 @@ const roles=['Cart dad','Texter','Sprinter','Bulk buyer','Sample host','Receipt 
 const enemyArt=['#dc3323','#11b4c6','#f38523','#7c61bf','#42ac62','#f6cc36'].map((r,i)=>sprite(man,{...pal,r,w:i===5?'#172442':white}))
 const weapons=[gun,...['#fdba28','#28c5ea'].map((col,i)=>art(25,18,(r,g)=>{g.drawImage(gun,2,0);for(let x of [1,17]){r(x,3,7,13,ink);r(x+1,4,5,10,col);for(let j=5;j<13;j+=3)r(x+1,j,4,1,ink)}r(9,9,7,4,col);r(10,10,5,2,i?white:red)}))]
 imgs.push(sprite(['..wwww..','..yyyy..','.yooooy.','ywwwwwwy','ywrwwrwy','ywwwwwwy','yooooooy','xxxxxxxx'],pal),sprite(['..wwwww..','.wwrrrww.','wwrrrrrww','wwrrrrrww','.wwrrrww.','..wwwww..'],pal),sprite(['..ssss..','..aaaa..','..ayya..','..ayya..','..aaaa..','..ssss..'],pal))
-function mode(s){state=s;$('level').hidden=s==='pause';$('mix').hidden=s==='play';if(s!=='play')track?.pause();keys={};shoot=false;joy=side=0;$('knob').style.transform='';$('screen').hidden=s==='play';$('pause').hidden=$('pad').hidden=s!=='play';if(s==='play')return;document.exitPointerLock?.();$('titleText').innerHTML=s==='win'?'HAUL<br>YEAH!':s==='pause'?'TIME<br>OUT':'CART<br>CRASH';$('go').textContent=s==='pause'?'RESUME ▶':'NEW RUN ▶';$('info').innerHTML=(s==='win'?'Checked out in '+clock(time):s==='pause'?'Run paused at '+clock(time):'Overrun in '+clock(time))+'<br>'+(best?'Best finish '+clock(best):'Grab both items and return to checkout.')}
+let moveID=null,fireID=null,turn=0,flick=0,lastDir=0,lastTap=-1,dash=0,dashX=0,dashY=0,ready=0,lean=0
+function tapSide(dir){
+ if(time>=ready&&lastDir===dir&&time-lastTap<.28){
+  dash=.18;ready=time+1.5;dashX=-sin(A)*dir;dashY=cos(A)*dir;lastDir=0
+ }else{lastTap=time;lastDir=dir}
+}
+function mode(s){state=s;moveID=fireID=drag=null;turn=flick=lastDir=lean=0;$('trigger').style.transform=''
+if(s==='play'&&time===0)dash=ready=0;
+$('level').hidden=s==='pause';$('mix').hidden=s==='play';if(s!=='play')track?.pause();keys={};shoot=false;joy=side=0;$('knob').style.transform='';$('screen').hidden=s==='play';$('pause').hidden=$('pad').hidden=s!=='play';if(s==='play')return;document.exitPointerLock?.();$('titleText').innerHTML=s==='win'?'HAUL<br>YEAH!':s==='pause'?'TIME<br>OUT':'CART<br>CRASH';$('go').textContent=s==='pause'?'RESUME ▶':'NEW RUN ▶';$('info').innerHTML=(s==='win'?'Checked out in '+clock(time):s==='pause'?'Run paused at '+clock(time):'Overrun in '+clock(time))+'<br>'+(best?'Best finish '+clock(best):'Grab both items and return to checkout.')}
 function start(){audioStart();if(state!=='pause')reset();mode('play')}
 $('go').onclick=start;$('pause').onclick=()=>mode('pause');onblur=()=>{if(state==='play')mode('pause')}
-onkeydown=e=>{let k=e.code;if(state==='win')return;if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;if(state==='play'&&/^Digit[123]$/.test(k))swap(+k.at(-1)-1);if(state!=='play'){if(k==='Enter'||k==='Space'||k==='KeyP')start();return}if(k==='KeyP'||k==='Escape')mode('pause');keys[k]=1};onkeyup=e=>keys[e.code]=0
+onkeydown=e=>{let k=e.code;if(state==='win')return;if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;if(state==='play'&&/^Digit[123]$/.test(k))swap(+k.at(-1)-1);if(state!=='play'){if(k==='Enter'||k==='Space'||k==='KeyP')start();return}if(k==='KeyP'||k==='Escape'){mode('pause');return}if(k==='KeyA'||k==='KeyD')tapSide(k==='KeyA'?-1:1);keys[k]=1};onkeyup=e=>keys[e.code]=0
 let drag=null,lx;
 cv.onpointerdown=e=>{if(state!=='play')return;if(e.pointerType==='mouse'){shoot=true;cv.requestPointerLock?.()?.catch(()=>{})}else{drag=e.pointerId;lx=e.clientX;cv.setPointerCapture(drag)}}
 cv.onpointermove=e=>{if(document.pointerLockElement===cv)A+=e.movementX*.003;else if(drag===e.pointerId){A+=(e.clientX-lx)*4/innerWidth;lx=e.clientX}}
-cv.onpointerup=cv.onpointercancel=()=>{drag=null;shoot=false}
-$('fire').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);shoot=true};$('fire').onpointerup=$('fire').onpointercancel=()=>shoot=false
-let stick=$('stick');stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove(e)};stick.onpointermove=e=>{if(!stick.hasPointerCapture(e.pointerId))return;let b=stick.getBoundingClientRect(),x=e.clientX-b.left-50,y=e.clientY-b.top-50,d=max(32,hypot(x,y));joy=-y/d;side=x/d;$('knob').style.transform='translate('+side*32+'px,'+(-joy*32)+'px)'};stick.onpointerup=stick.onpointercancel=()=>{side=joy=0;$('knob').style.transform=''}
+cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId===drag)drag=null;if(e.pointerType==='mouse')shoot=false}
+const fire=$('fire'),stick=$('stick')
+let origin=0
+fire.onpointerdown=e=>{
+ if(fireID!==null)return
+ fireID=e.pointerId;origin=e.clientX;fire.setPointerCapture(fireID);shoot=true
+}
+fire.onpointermove=e=>{
+ if(e.pointerId!==fireID)return
+ let x=e.clientX-origin,t=min(1,max(0,(abs(x)-5)/35))
+ turn=Math.sign(x)*t*(.38+.62*t)
+ $('trigger').style.transform='translateX('+Math.sign(x)*t*29+'px)'
+}
+fire.onpointerup=fire.onpointercancel=fire.onlostpointercapture=e=>{
+ if(fireID!==e.pointerId)return
+ fireID=null;shoot=false;turn=0;$('trigger').style.transform=''
+}
+stick.onpointerdown=e=>{
+ if(moveID!==null)return
+ moveID=e.pointerId;stick.setPointerCapture(moveID);stick.onpointermove(e)
+}
+stick.onpointermove=e=>{
+ if(e.pointerId!==moveID)return
+ let box=stick.getBoundingClientRect(),x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2
+ let dist=hypot(x,y),power=min(1,max(0,(dist-4.8)/35.2))
+ if(abs(y)<abs(x)*.22)y=0
+ if(abs(x)<abs(y)*.16)x=0
+ let scale=power/(hypot(x,y)||1)
+ side=x*scale;joy=-y*scale
+ if(abs(side)<.32)flick=0
+ if(abs(side)>.78&&abs(joy)<.42&&!flick){flick=Math.sign(side);tapSide(flick)}
+ $('knob').style.transform='translate('+side*31+'px,'+(-joy*31)+'px)'
+}
+stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
+ if(moveID!==e.pointerId)return
+ moveID=null;side=joy=flick=0;$('knob').style.transform=''
+}
 function clear(x,y){let n=hypot(X-x,Y-y)*12;for(let i=1;i<n;i++)if(wall(x+(X-x)*i/n,y+(Y-y)*i/n))return false;return true}
 function free(x,y){return !wall(x-.2,y-.2)&&!wall(x+.2,y-.2)&&!wall(x-.2,y+.2)&&!wall(x+.2,y+.2)}
 function say(m){msg=m;ttl=1.35}
@@ -147,7 +191,21 @@ for(let p of particles){p.x+=p.u*dt;p.y+=p.v*dt;p.w-=10*dt;p.z+=p.w*dt;if(p.z<=0
 particles=particles.filter(p=>p.z>0&&!wall(p.x,p.y));if(pools.length>450)pools.splice(0,pools.length-450)
 time+=dt;cool-=dt;hurt-=dt;ttl-=dt;spawn-=dt;
 let f=joy+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0),s=side+(keys.KeyD||0)-(keys.KeyA||0);A+=((keys.ArrowRight||0)-(keys.ArrowLeft||0))*dt*2.6;
-let v=dt*(time<boost?6.6:4.6)/max(1,hypot(f,s)),a=cos(A),b=sin(A),x=X+(a*f-b*s)*v,y=Y+(b*f+a*s)*v;if(s||f)walk+=dt*11;if(free(x,Y))X=x;if(free(X,y))Y=y;
+A+=turn*dt*3.84
+let a=cos(A),b=sin(A),norm=max(1,hypot(f,s))
+f/=norm;s/=norm
+// Scale the speed along the chosen direction so diagonals cannot outrun pure strafing.
+let speed=(time<boost?6.6:4.6)*(1+.15*abs(s)),duration=min(dt,dash)
+let dx=(a*f-b*s)*speed*(dt-duration)+dashX*duration*10
+let dy=(b*f+a*s)*speed*(dt-duration)+dashY*duration*10
+dash-=duration
+lean+=(s*7-lean)*min(1,dt*14)
+if(s||f||duration)walk+=dt*11
+let steps=max(1,Math.ceil(hypot(dx,dy)/.09))
+for(let n=0;n<steps;n++){
+ if(free(X+dx/steps,Y))X+=dx/steps
+ if(free(X,Y+dy/steps))Y+=dy/steps
+}
 if(cold())hp-=dt*(hard?4:2)
 if(hp<=0){mode('lost');return}
 if(time>wave&&!boss&&objs.length<35){wave=time+16;alertRun('FREE SAMPLES • Stampede in aisle 10!');for(let x of [3,8,13,18,23])add(x,10,1,2)}
@@ -232,7 +290,7 @@ let shade=c.createRadialGradient(240,M,40,240,M,max(275,M*1.2));shade.addColorSt
 if(intro)return
 let g=min(H*.42,145),bottom=H-g+max(0,cool-[.22,.092,.56][weapon]+.16)*65+(reload>0?sin(reload*PI/.8)*g*.74:0)
 if(cool>[.22,.092,.56][weapon]-.07)for(let i=0;i<12;i++){c.save();c.translate(240,bottom);c.rotate(i*PI/6);rect(-4,0,8,i%2?25:43,i%2?white:yellow);c.restore()}
-c.drawImage(weapons[weapon],240-g*.58+sin(walk)*5,bottom+abs(cos(walk))*4,g*1.16,g)
+c.drawImage(weapons[weapon],240-g*.58+sin(walk)*5-lean,bottom+abs(cos(walk))*4,g*1.16,g)
 if(hurt>.38)rect(0,0,W,H,'#ff210037')
 for(let i of [-1,1]){rect(239+i*6,M,4,2,hit>0?red:white);rect(240,M+i*6-1,2,4,hit>0?red:white)}
 let m=H>500?5:3;rect(6,6,27*m,21*m,'#0b0c19db')
@@ -242,6 +300,7 @@ c.save();c.translate(6+X*m,6+Y*m);c.rotate(A);c.fillStyle='#65faff';c.beginPath(
 rect(156,5,168,43,'#100e1bef');label(clock(time),240,24,white,18);label(goals().length?goals().map(o=>o.name.toUpperCase()).join(' + '):checkout()?'X CHECKOUT':'! RECEIPT CHECKER',240,41,yellow)
 rect(334,7,78,22,ink);rect(337,10,72*hp/100,16,red);label(hp+' HP',373,22)
 rect(170,H-22,140,22,ink);label(reload>0?'RELOADING':names[weapon]+' '+ammo[weapon]+'/'+caps[weapon],240,H-7,yellow,12)
+if(ready>time){rect(190,H-27,100,4,ink);rect(190,H-27,100*(1-(ready-time)/1.5),4,'#64f5ff')}
 if(cold()){rect(0,0,W,H,'#69eaff35');label('DAIRY • FREEZING',240,H-32,'#82ffff')}
 if(boss&&!boss.dead){rect(165,49,150,6,ink);rect(165,49,150*boss.life/(hard?18:12),6,red)}
 if(until>time){rect(104,59,272,21,ink);label(notice,240,74,yellow,11)}
